@@ -1,0 +1,12 @@
+{
+  "_note": "Fill the 3 identity values from Microsoft Partner Center > Product management > Product identity. Copy them EXACTLY (no extra spaces). Nothing here touches the live app.",
+  "appName": "My Study App 9 & 10",
+  "appUrl": "PASTE YOUR LIVE APP LINK HERE (the https link students open in the browser)",
+  "packageId": "PASTE Package/Identity/Name  (example shape: 12345Publisher.MyStudyApp)",
+  "publisherId": "PASTE Package/Identity/Publisher  (starts with CN=)",
+  "publisherDisplayName": "PASTE Package/Properties/PublisherDisplayName",
+  "appVersion": "1.0.0.0",
+  "versionRule": "Store needs 4 numbers. Keep the last number 0. For each new upload increase the 3rd or 2nd number (1.0.1.0, 1.0.2.0 ...).",
+  "manifestUrl": "<live app link>/manifest.json",
+  "notes": "Do NOT change index.html, manifest.json, sw.js or any workflow in the repo for this."
+}
