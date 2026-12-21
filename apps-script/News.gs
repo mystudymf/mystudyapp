@@ -3,12 +3,16 @@
    After that dailyNews() runs by itself every morning (about 7 am) and adds new items. */
 var NEWS_SHEET_ID = '1KQ84FbJSDRd6ZQ0QdW-s9WE6qnL-dRmcIfwmq5CahtA';
 var NEWS_QUERIES = [
-  'PECTA OR PECTAA smart syllabus',
-  'BISE Lahore matric',
-  'Punjab schools students education minister',
-  'Punjab matric class 9 class 10 exam 2027'
+  'PECTA OR PECTAA smart syllabus Pakistan -India',
+  'BISE Lahore matric Pakistan',
+  'Punjab Pakistan schools students Rana Sikandar Hayat -India',
+  'Lahore board matric class 9 class 10 exam 2027 Pakistan',
+  'Punjab Maryam Nawaz e-bike laptop e-taxi scheme students -India'
 ];
-var NEWS_KEEP = /(pecta|pectaa|bise|board|matric|class 9|class 10|9th|10th|syllabus|exam|result|school|student|scholarship|laptop|e-bike|bike scheme|winter (vacation|holiday)|admission)/i;
+/* Pakistan only: the publisher must be a Pakistani site, and Indian words in the title are rejected. */
+var PK_SITES = /(\.pk$|^(www\.)?(dawn\.com|geo\.tv|arynews\.tv|dunyanews\.tv|samaa\.tv|bolnews\.com|aaj\.tv|english\.aaj\.tv|pakobserver\.net|dailytimes\.com\.pk|techjuice\.pk|brecorder\.com|nation\.com\.pk|tribune\.com\.pk|urdupoint\.com|thenews\.com\.pk|ilmkidunya\.com|pakera\.pk|bloompakistan\.com|eduvision\.edu\.pk|minutemirror\.com\.pk|hiraacademy\.com\.pk|pakistantimes\.com|capitalnewspoint\.com|sunonews\.tv|english\.sunonews\.tv))/i;
+var NEWS_BLOCK = /\b(PSEB|CBSE|ICSE|NMMS|KSEAB|SSLC|NEET|JEE|Chandigarh|Amritsar|Ludhiana|Jalandhar|Patiala|Mohali|Bathinda|Sangrur|Haryana|Himachal|Delhi|Karnataka|Maharashtra|Telangana|Tamil Nadu|Kerala|Rajasthan|Uttar Pradesh|Bhagwant|Kejriwal|Sikh|Gurdwara|Akali|BJP|India|Indian|Modi)\b/i;
+var NEWS_KEEP = /(pecta|pectaa|bise|board|matric|class 9|class 10|9th|10th|syllabus|exam|result|school|student|scholarship|laptop|macbook|honhaar|e-bike|bike scheme|e-taxi|taxi scheme|winter (vacation|holiday)|admission)/i;
 var NEWS_MAX_PER_RUN = 6, NEWS_MAX_AGE_DAYS = 3;
 
 function setupNewsTrigger() {
@@ -30,10 +34,11 @@ function dailyNews() {
       var items = XmlService.parse(res.getContentText()).getRootElement().getChild('channel').getChildren('item');
       items.forEach(function (it) {
         var title = it.getChildText('title') || '', link = it.getChildText('link') || '', src = '', t = title.lastIndexOf(' - ');
-        var s = it.getChild('source'); if (s) src = s.getText();
+        var s = it.getChild('source'), host = ''; if (s) { src = s.getText(); var ua = s.getAttribute('url'); if (ua) host = String(ua.getValue()).replace(/^https?:\/\//, '').split('/')[0]; }
         if (t > 20) title = title.slice(0, t);
         var when = new Date(it.getChildText('pubDate') || '');
         if (!title || !link || isNaN(when) || when.getTime() < cutoff || !NEWS_KEEP.test(title)) return;
+        if (!PK_SITES.test(host) || NEWS_BLOCK.test(title)) return;
         var key = title.slice(0, 60).toLowerCase();
         if (seen[key] || seen[link]) return;
         seen[key] = 1; seen[link] = 1;
@@ -45,4 +50,14 @@ function dailyNews() {
   found.sort(function (a, b) { return b[5] - a[5]; });
   var rows = found.slice(0, NEWS_MAX_PER_RUN).map(function (r) { return r.slice(0, 5); });
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 5).setValues(rows);
+}
+
+/* Optional: run once by hand to remove any non-Pakistan rows that are already in the News tab. */
+function cleanNews() {
+  var sh = SpreadsheetApp.openById(NEWS_SHEET_ID).getSheetByName('News');
+  var vals = sh.getDataRange().getValues();
+  for (var i = vals.length - 1; i >= 1; i--) {
+    var src = String(vals[i][2]), t = String(vals[i][1]), l = String(vals[i][3]);
+    if (NEWS_BLOCK.test(t) || /tribuneindia|timesofindia|hindustantimes|ndtv|indiatoday|jagran|dailyhunt|careers360|shiksha|catholicconnect\.in/i.test(l + ' ' + src) || /^(the tribune|pw|education times)$/i.test(src.trim())) sh.deleteRow(i + 1);
+  }
 }
